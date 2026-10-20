@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowUp, BookOpen, Check, Clipboard, Plus, Sparkles, Trash2 } from "lucide-react";
+import { getOfflineGksAnswer } from "../lib/gks-offline";
 
 type Message = {
   id: number;
@@ -40,20 +41,6 @@ const promptGroups = [
   },
 ];
 
-const getAnswer = (query: string) => {
-  const q = query.toLowerCase();
-  if (q.includes("embassy") || q.includes("university track") || q.includes("track")) {
-    return "Embassy Track means applying through the Korean Embassy in your home country, usually with up to three university choices. University Track means applying directly to one designated university. You should choose one route only because applying through both can invalidate your application. Always confirm the current quota and university list in the latest recruitment notice.";
-  }
-  if (q.includes("gpa") || q.includes("age") || q.includes("requirement")) {
-    return "For GKS Graduate applicants, the usual baseline is being under 40 years old on September 1 of the inviting year, holding the relevant previous degree, and having a CGPA equivalent to at least 80% or ranking in the top 20% of your class. Requirements can vary by year and program, so use the current official notice as the final source.";
-  }
-  if (q.includes("document") || q.includes("paper")) {
-    return "Common documents include the application form, personal statement, study plan, recommendation letters, graduation certificates, official transcripts, and proof of citizenship for you and your parents. TOPIK, English test scores, publications, and awards may be optional supporting materials. Check whether your track requests one or two notarized or apostilled sets.";
-  }
-  return "That is a thoughtful question for your GKS preparation. Start with the current recruitment notice on Study in Korea and the international office guidance for your target university. If you share more context—your degree level, field, and preferred track—I can help you turn it into a more specific application plan.";
-};
-
 const Index = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -87,7 +74,7 @@ const Index = () => {
       if (!response.ok || !result.answer) throw new Error("AI request failed");
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", text: result.answer }]);
     } catch {
-      const fallback = import.meta.env.DEV ? getAnswer(question) : "The AI service is temporarily unavailable. Please try again shortly.";
+      const fallback = getOfflineGksAnswer(conversation.map(({ role, text }) => ({ role, content: text })));
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", text: fallback }]);
     } finally {
       setIsThinking(false);

@@ -15,5 +15,16 @@ test("asks a GKS question and receives guidance", async ({ page }) => {
 
   await page.getByRole("textbox", { name: "Your GKS question" }).fill("how is that");
   await page.getByRole("button", { name: "Send question" }).click();
-  await expect(page.getByText(/Embassy Track is submitted to the Korean diplomatic mission/i)).toBeVisible();
+  await expect(page.getByText(/Embassy Track.*(diplomatic mission|Korean Embassy)/i)).toBeVisible();
+});
+
+test("uses the local official source library when chat is unavailable", async ({ page }) => {
+  await page.route("**/api/chat", (route) => route.abort());
+  await page.goto("/");
+
+  await page.getByRole("textbox", { name: "Your GKS question" }).fill("How do GKS application deadlines work?");
+  await page.getByRole("button", { name: "Send question" }).click();
+
+  await expect(page.getByText(/matching passages from the local official GKS source library/i)).toBeVisible();
+  await expect(page.getByText(/studyinkorea\.go\.kr/).last()).toBeVisible();
 });

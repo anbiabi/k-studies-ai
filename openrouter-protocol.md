@@ -5,21 +5,25 @@ This app is prepared to use OpenRouter through a server-side proxy when deployed
 ## Runtime flow
 
 1. The browser sends the user question and conversation messages to the app’s same-origin `/api/chat` endpoint.
-2. The Vercel server function validates the request shape and applies the K-Studies AI system instructions from `system-instructions.md`.
+2. The Nitro route in `routes/api/chat.post.ts` validates the request and applies the server-owned instructions from `server/k-studies-system.ts`.
 3. The server function calls OpenRouter with the selected model and the private `OPENROUTER_API_KEY`.
 4. The server returns only the assistant message and safe request metadata to the browser.
 5. Each request is stateless. Vercel can invoke the function at any time, and OpenRouter handles model availability. This provides continuous availability without keeping an expensive process or socket alive 24/7.
 
-## Required Vercel environment variables
+## Vercel environment variables
 
 ```text
 OPENROUTER_API_KEY=your_private_key
 OPENROUTER_MODEL=your_provider/model-name
-OPENROUTER_SITE_URL=https://your-production-domain.example
-OPENROUTER_SITE_NAME=K-Studies AI
+OPENROUTER_SITE_URL=https://your-production-domain.example  # optional
+OPENROUTER_SITE_NAME=K-Studies AI                          # optional
 ```
 
+The API key and model are required for live responses. Without either value, the app uses the local source fallback. The site URL and name are optional OpenRouter attribution headers; use the real deployed URL if configuring the site URL.
+
 Never use `VITE_OPENROUTER_API_KEY`. Any `VITE_` variable is exposed to the browser.
+
+For local development, copy these variables into a server-side `.env.local` file. Do not commit that file. The Vite Nitro plugin uses the Vercel preset and the `routes/api/` route convention to build `/api/chat`; do not add the handler to a top-level `api/` directory or expose provider credentials to the browser.
 
 ## Request contract
 
@@ -68,5 +72,5 @@ Change only `OPENROUTER_MODEL` in Vercel. Do not change the UI or client contrac
 - Add rate limiting at the `/api/chat` boundary before public launch.
 - Set Vercel function duration and region according to the selected plan and audience.
 - Monitor provider errors and latency using Vercel logs without storing user content.
-- Keep the local official GKS source library available in production as a safe fallback. If OpenRouter is unavailable, unconfigured, times out, or returns only tool calls without usable text, `/api/chat` answers from the offline context instead of exposing provider details.
+- Keep the local official GKS source library available in production as a safe fallback. If OpenRouter is unavailable, unconfigured, times out, or returns no usable text, the API and browser fallback retrieve matching passages from `assets/gks/official-extracts.json` instead of exposing provider details.
 - Review `assets/gks/manifest.json` and `assets/gks/official-sources.md` annually so the offline fallback does not become stale.
