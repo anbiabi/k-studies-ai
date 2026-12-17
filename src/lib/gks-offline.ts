@@ -9,7 +9,8 @@ const stopWords = new Set([
 ]);
 
 const getSearchTerms = (question: string) => {
-  const terms = new Set((question.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((term) => term.length > 2 && !stopWords.has(term)));
+  const words: string[] = question.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const terms = new Set<string>(words.filter((term) => term.length > 2 && !stopWords.has(term)));
 
   if ([...terms].some((term) => ["gpa", "grade", "grades", "academic"].includes(term))) {
     ["academic", "performance", "grade", "grades", "cgpa", "score", "percent"].forEach((term) => terms.add(term));
